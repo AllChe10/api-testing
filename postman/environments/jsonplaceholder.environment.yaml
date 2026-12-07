@@ -1,0 +1,4 @@
+name: jsonplaceholder
+values:
+  - key: baseUrl
+    value: https://jsonplaceholder.typicode.com

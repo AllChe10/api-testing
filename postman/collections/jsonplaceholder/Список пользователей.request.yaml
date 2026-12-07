@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/users"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"проверка длины\", function () {\r
+
+      \    const users = pm.response.json();\r
+
+      \    pm.expect(users.length).to.eql(10);\r
+
+      });\r
+
+      pm.test(\"проверка ответа\", function(){\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      pm.test(\"проверка email 1 пользователя\", function () {\r
+
+      \    const users = pm.response.json();\r
+
+      \    pm.expect(users[0].email).to.be.a('string').and.not.eql('');\r
+
+      });"
+    language: text/javascript
+order: 1000

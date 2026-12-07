@@ -25,6 +25,11 @@ api-testing/
 ├── api_client.py
 ├── test_api.py
 ├── test_api_integration.py
+├── postman/
+│   ├── collections/
+│   │   └── jsonplaceholder/
+│   └── environments/
+│       └── jsonplaceholder.environment.yaml
 ├── pytest.ini
 ├── requirements.txt
 ├── .gitignore
@@ -104,6 +109,30 @@ python -m pytest --cov=api_client --cov-report=term-missing -m "not integration"
 - Проброс HTTP-ошибок со статусами 400, 404 и 500.
 - Проброс исключения при тайм-ауте.
 
+## Postman-коллекция
+
+Папка `postman/` — те же проверки JSONPlaceholder, но сохранёнными запросами, а не кодом. Postman в local mode хранит коллекцию файлами YAML, поэтому она лежит в репозитории и попадает в историю Git.
+
+Коллекция `jsonplaceholder`:
+
+| Запрос | Что проверяется |
+|---|---|
+| `Список пользователей` | GET `/users`: статус 200, 10 записей, у первого пользователя непустой email |
+| `Пользователь не найден` | GET `/users/999`: статус 404, в теле нет поля email |
+| `Создать пользователя` | POST `/users`: статус 201, в ответе числовой `id`, `name` совпадает с отправленным |
+
+Адрес API вынесен в переменную `baseUrl` (`postman/environments/jsonplaceholder.environment.yaml`). Секретов в окружении нет.
+
+Запуск (нужен Postman CLI):
+
+```bash
+postman collection run postman/collections/jsonplaceholder -e postman/environments/jsonplaceholder.environment.yaml
+```
+
+Без `-e` коллекция не получит `baseUrl` и запросы упадут с ошибкой DNS.
+
+Проверки написаны против учебной заглушки: она принимает любое тело и всегда отвечает 201, а созданный объект не сохраняет — GET `/users/11` отдаёт 404. Поэтому тесты проверяют контракт ответа (статус, типы полей, эхо переданных данных), а не создание записи.
+
 ## Технологии
 
 - Python
@@ -111,6 +140,7 @@ python -m pytest --cov=api_client --cov-report=term-missing -m "not integration"
 - pytest
 - unittest.mock
 - pytest-cov
+- Postman и Postman CLI
 - GitHub Actions
 
 ## Цель проекта
