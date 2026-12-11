@@ -28,3 +28,8 @@ jobs:
           --cov=api_client
           --cov-report=term-missing
           -m "not integration"
+  test Postman:
+    steps:
+      - uses: postmanlabs/postman-cli-action@v1
+        with:
+          command: 'collection run postman/collections/jsonplaceholder -e postman/environments/jsonplaceholder.environment.yaml'
