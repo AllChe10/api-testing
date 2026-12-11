@@ -28,7 +28,7 @@ jobs:
           --cov=api_client
           --cov-report=term-missing
           -m "not integration"
-  test Postman:
+  test_Postman:
     runs-on: ubuntu-latest
       steps:
       - uses: postmanlabs/postman-cli-action@v1
