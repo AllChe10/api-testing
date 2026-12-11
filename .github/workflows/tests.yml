@@ -29,7 +29,8 @@ jobs:
           --cov-report=term-missing
           -m "not integration"
   test Postman:
-    steps:
+    runs-on: ubuntu-latest
+      steps:
       - uses: postmanlabs/postman-cli-action@v1
         with:
           command: 'collection run postman/collections/jsonplaceholder -e postman/environments/jsonplaceholder.environment.yaml'
