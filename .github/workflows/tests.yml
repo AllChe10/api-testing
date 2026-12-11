@@ -28,3 +28,26 @@ jobs:
           --cov=api_client
           --cov-report=term-missing
           -m "not integration"
+
+
+  postman:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run Postman collection
+        uses: postmanlabs/postman-cli-action@v1
+        with:
+          command: 'collection run postman/collections/jsonplaceholder -e postman/environments/jsonplaceholder.environment.yaml --output postman-report'
+
+      - name: Upload run report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-report
+          path: postman-report
+          if-no-files-found: error
+
+
+
