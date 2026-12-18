@@ -2,18 +2,37 @@
 
 [![Python tests](https://github.com/AllChe10/api-testing/actions/workflows/tests.yml/badge.svg)](https://github.com/AllChe10/api-testing/actions/workflows/tests.yml)
 
-Учебный портфолио-проект по тестированию REST API на Python. Демонстрирует работу с HTTP-запросами, обработку ошибок, unit- и интеграционные тесты, а также автоматический запуск тестов через GitHub Actions.
+Учебный проект: клиент для JSONPlaceholder на Python и тесты к нему. Unit-тесты проверяют логику клиента с подменой HTTP-запросов через `unittest.mock`, интеграционные отправляют реальные запросы к API. В GitHub Actions запускаются unit-тесты с покрытием, Postman-коллекция и интеграционные тесты.
 
-## Возможности
+## Клиент
 
-- GET-запрос к JSONPlaceholder для получения пользователя по ID.
-- Проверка HTTP-ошибок через `raise_for_status()`.
-- Тайм-аут запроса.
-- Unit-тесты с `pytest`, `unittest.mock`, `Mock` и `patch`.
-- Параметризация тестов для HTTP-статусов 400, 404 и 500.
-- Отдельный интеграционный тест с реальным API.
-- Отчёт о покрытии кода через `pytest-cov`.
-- GitHub Actions запускает unit-тесты при push и pull request; интеграционные тесты запускаются отдельно, чтобы CI не зависел от доступности внешнего сервиса.
+`api_client.py` содержит две функции:
+
+- `get_user(user_id)` — `GET /users/{user_id}`, возвращает словарь с данными пользователя.
+- `get_users()` — `GET /users`, возвращает список пользователей.
+
+Запросы уходят с `timeout=10`. После ответа клиент вызывает `raise_for_status()`, поэтому HTTP-ошибки и тайм-ауты пробрасываются вызывающему коду.
+
+## Что проверяют тесты
+
+### Unit-тесты
+
+`test_api.py` — 7 тестовых случаев. `requests.get` подменяется через `patch("api_client.requests.get")`:
+
+- `get_user(1)` возвращает ожидаемый словарь, запрос уходит на `/users/1` с `timeout=10`, вызываются `raise_for_status()` и `.json()`;
+- `get_user(1)` при статусах 400, 404 и 500 поднимает `requests.HTTPError`;
+- `get_user(1)` и `get_users()` пробрасывают `requests.Timeout`;
+- `get_users()` возвращает ожидаемый список, запрос уходит на `/users` с `timeout=10`, вызываются `raise_for_status()` и `.json()`.
+
+### Интеграционные тесты
+
+`test_api_integration.py` — 3 теста с реальными запросами к JSONPlaceholder:
+
+- `get_user(1)` возвращает пользователя с набором обязательных ключей; `name` и `email` — непустые строки, `address` и `company` — словари;
+- `get_user(11)` поднимает `requests.HTTPError` со статусом 404;
+- `get_users()` возвращает непустой список: у каждого элемента есть обязательные ключи, `id` — целое число и не повторяется, `name` и `email` — строки, `address` и `company` — словари.
+
+Длину списка тест не проверяет: пользователи могут добавиться, и проверка на конкретное число сломается на исправном API.
 
 ## Структура проекта
 
@@ -22,14 +41,14 @@ api-testing/
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
-├── api_client.py
-├── test_api.py
-├── test_api_integration.py
 ├── postman/
 │   ├── collections/
 │   │   └── jsonplaceholder/
 │   └── environments/
 │       └── jsonplaceholder.environment.yaml
+├── api_client.py
+├── test_api.py
+├── test_api_integration.py
 ├── pytest.ini
 ├── requirements.txt
 ├── .gitignore
@@ -38,8 +57,8 @@ api-testing/
 
 ## Требования
 
-- Python 3.12+
-- Доступ к интернету для интеграционного теста
+- Python 3.12 или новее (в CI используется 3.12)
+- Доступ в интернет для интеграционных тестов и Postman-коллекции
 
 ## Установка
 
@@ -65,49 +84,45 @@ macOS / Linux:
 
 ## Запуск тестов
 
+Команды ниже даны для Windows PowerShell. В macOS и Linux путь к интерпретатору виртуального окружения — `.venv/bin/python`.
+
 ### Unit-тесты
 
-Эти тесты используют моки и не отправляют реальные запросы в интернет.
-
-Windows PowerShell:
+Эти тесты не делают реальных HTTP-запросов.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v -m "not integration"
 ```
 
-macOS / Linux:
-
-```bash
-.venv/bin/python -m pytest -v -m "not integration"
-```
-
 ### Интеграционные тесты
 
-Эти тесты обращаются к реальному JSONPlaceholder, поэтому зависят от сети и доступности сервиса.
+Тесты ходят в реальный JSONPlaceholder, поэтому нужны сеть и доступность сервиса.
 
-```bash
-python -m pytest -v -m integration
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v -m integration
 ```
 
 ### Все тесты
 
-```bash
-python -m pytest -v
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
-### Отчёт о покрытии
+### Покрытие кода
 
-```bash
-python -m pytest --cov=api_client --cov-report=term-missing -m "not integration"
+```powershell
+.\.venv\Scripts\python.exe -m pytest --cov=api_client --cov-report=term-missing -m "not integration"
 ```
 
-## Что проверяют unit-тесты
+## GitHub Actions
 
-- Возвращаемые данные пользователя.
-- URL и параметры HTTP-запроса.
-- Вызов `raise_for_status()` и декодирование JSON.
-- Проброс HTTP-ошибок со статусами 400, 404 и 500.
-- Проброс исключения при тайм-ауте.
+Workflow `.github/workflows/tests.yml` запускается на `push` и `pull_request`. В нём три job:
+
+- `test` — unit-тесты с покрытием (`--cov=api_client`);
+- `postman` — запуск Postman-коллекции, отчёт загружается артефактом `postman-report`;
+- `integration` — интеграционные тесты (`-m integration`).
+
+Job `integration` отдельная, поэтому в списке проверок видно, какая часть упала. Job `integration` и `postman` обращаются к внешнему JSONPlaceholder: если сервис недоступен, они завершатся ошибкой.
 
 ## Postman-коллекция
 
@@ -129,20 +144,10 @@ python -m pytest --cov=api_client --cov-report=term-missing -m "not integration"
 postman collection run postman/collections/jsonplaceholder -e postman/environments/jsonplaceholder.environment.yaml
 ```
 
-Без `-e` коллекция не получит `baseUrl` и запросы упадут с ошибкой DNS.
+Без `-e` коллекция не получит `baseUrl` и запросы упадут.
 
-Проверки написаны против учебной заглушки: она принимает любое тело и всегда отвечает 201, а созданный объект не сохраняет — GET `/users/11` отдаёт 404. Поэтому тесты проверяют контракт ответа (статус, типы полей, эхо переданных данных), а не создание записи.
+JSONPlaceholder — учебный сервис: он принимает `POST /users` и отвечает 201, но созданный объект не сохраняет, а `GET /users/11` возвращает 404. Поэтому Postman-проверки смотрят на контракт ответа (статус, типы полей, эхо переданных данных), а не на сохранение записи.
 
-## Технологии
+## Стек
 
-- Python
-- requests
-- pytest
-- unittest.mock
-- pytest-cov
-- Postman и Postman CLI
-- GitHub Actions
-
-## Цель проекта
-
-Закрепить практические навыки тестирования API: изоляция unit-тестов с помощью моков, проверка ожидаемого поведения при ошибках, написание интеграционных тестов и настройка CI.
+Python, `requests`, `pytest`, `pytest-cov`, `unittest.mock`, Postman CLI, GitHub Actions.
